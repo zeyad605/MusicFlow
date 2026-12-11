@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MusicFlow</string>
+
+    <string name="tab_songs">الأغاني</string>
+    <string name="tab_playlists">القوائم</string>
+    <string name="tab_queue">التشغيل</string>
+
+    <string name="title_songs">أغاني الجهاز</string>
+    <string name="title_playlists">قوائم التشغيل</string>
+    <string name="title_queue">ترتيب التشغيل</string>
+
+    <string name="search_hint">ابحث عن أغنية أو مغني</string>
+    <string name="play">تشغيل</string>
+    <string name="play_all">تشغيل الكل</string>
+    <string name="shuffle">عشوائي</string>
+    <string name="add_songs">إضافة أغاني</string>
+    <string name="no_songs">مفيش أغاني، اتأكد إنك سمحت بالإذن</string>
+    <string name="nothing_playing">مفيش حاجة شغالة دلوقتي</string>
+    <string name="create_playlist_first">اعمل قائمة الأول من تاب القوائم</string>
+
+    <string name="new_playlist">قائمة جديدة</string>
+    <string name="playlist_name">اسم القائمة</string>
+    <string name="songs_count">%d أغنية</string>
+    <string name="pick_songs">اختار الأغاني</string>
+    <string name="add_count">إضافة (%d)</string>
+    <string name="create">إنشاء</string>
+    <string name="cancel">إلغاء</string>
+
+    <string name="mode_order">بالترتيب</string>
+    <string name="mode_shuffle">عشوائي</string>
+    <string name="mode_artist">حسب المغني</string>
+    <string name="all_artists">كل المغنيين</string>
+
+    <string name="unknown_artist">غير معروف</string>
+    <string name="untitled">بدون اسم</string>
+</resources>
