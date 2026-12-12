@@ -1,5 +1,7 @@
 package com.zeyad.musicflow
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,14 +24,15 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -48,7 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// ---------------------------------------------------------------- قائمة القوائم
+// ---------------------------------------------------------------- قائمة القوائم (الشاشة الرئيسية)
 
 @Composable
 fun PlaylistsScreen(vm: PlayerVM, onOpen: (String) -> Unit) {
@@ -64,12 +67,20 @@ fun PlaylistsScreen(vm: PlayerVM, onOpen: (String) -> Unit) {
                 Icon(Icons.Rounded.Add, contentDescription = null)
             }
         }
-        LazyColumn(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            items(vm.playlists, key = { it.id }) { playlist ->
-                PlaylistCard(playlist) { onOpen(playlist.id) }
+        if (vm.playlists.isEmpty()) {
+            EmptyMessage(stringResource(R.string.empty_playlists))
+        } else {
+            LazyColumn(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                items(vm.playlists, key = { it.id }) { playlist ->
+                    PlaylistCard(
+                        playlist = playlist,
+                        onClick = { onOpen(playlist.id) },
+                        onPlay = { vm.playPlaylist(playlist, Mode.ORDER, null) },
+                    )
+                }
             }
         }
     }
@@ -83,7 +94,7 @@ fun PlaylistsScreen(vm: PlayerVM, onOpen: (String) -> Unit) {
 }
 
 @Composable
-private fun PlaylistCard(playlist: Playlist, onClick: () -> Unit) {
+private fun PlaylistCard(playlist: Playlist, onClick: () -> Unit, onPlay: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -95,13 +106,16 @@ private fun PlaylistCard(playlist: Playlist, onClick: () -> Unit) {
     ) {
         Cover(size = 52.dp)
         Spacer(Modifier.width(14.dp))
-        Column {
+        Column(Modifier.weight(1f)) {
             Text(playlist.name, fontWeight = FontWeight.Bold, fontSize = 17.sp)
             Text(
-                text = stringResource(R.string.songs_count, playlist.songIds.size),
+                text = stringResource(R.string.songs_count, playlist.songs.size),
                 color = MutedText,
                 fontSize = 13.sp,
             )
+        }
+        IconButton(onClick = onPlay, enabled = playlist.songs.isNotEmpty()) {
+            Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Purple)
         }
     }
 }
@@ -140,10 +154,16 @@ fun PlaylistDetailScreen(vm: PlayerVM, playlistId: String, onBack: () -> Unit) {
         return
     }
 
-    val songs = vm.songsOf(playlist)
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        vm.importFiles(playlist.id, uris)
+    }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) vm.importFolder(playlist.id, uri)
+    }
+
     var mode by remember { mutableStateOf(Mode.ORDER) }
     var artist by remember { mutableStateOf<String?>(null) }
-    var showPicker by remember { mutableStateOf(false) }
+    val songs = playlist.songs
     val visibleSongs = if (artist == null) songs else songs.filter { it.artist == artist }
 
     Column(Modifier.fillMaxSize()) {
@@ -153,41 +173,32 @@ fun PlaylistDetailScreen(vm: PlayerVM, playlistId: String, onBack: () -> Unit) {
             artists = songs.map { it.artist }.distinct().sorted(),
             selected = artist,
         ) { artist = it }
-
-        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { vm.playPlaylist(playlist, mode, artist) }) {
-                Icon(Icons.Rounded.PlayArrow, contentDescription = null)
-                Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.play))
-            }
-            OutlinedButton(onClick = { showPicker = true }) {
-                Icon(Icons.Rounded.Add, contentDescription = null)
-                Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.add_songs))
-            }
+        PlaylistActions(
+            canPlay = songs.isNotEmpty(),
+            onPlay = { vm.playPlaylist(playlist, mode, artist) },
+            onAddFiles = { filePicker.launch(arrayOf("audio/*")) },
+            onAddFolder = { folderPicker.launch(null) },
+        )
+        if (vm.isImporting) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
         }
-
-        LazyColumn {
-            itemsIndexed(visibleSongs, key = { _, song -> song.id }) { index, song ->
-                SongRow(
-                    song = song,
-                    isActive = vm.current?.id == song.id,
-                    onClick = { vm.play(visibleSongs, index) },
-                ) {
-                    IconButton(onClick = { vm.removeFromPlaylist(playlist.id, song.id) }) {
-                        Icon(Icons.Rounded.Close, contentDescription = null)
+        if (songs.isEmpty()) {
+            EmptyMessage(stringResource(R.string.empty_playlist))
+        } else {
+            LazyColumn {
+                itemsIndexed(visibleSongs, key = { _, song -> song.id }) { index, song ->
+                    SongRow(
+                        song = song,
+                        isActive = vm.current?.id == song.id,
+                        onClick = { vm.play(visibleSongs, index) },
+                    ) {
+                        IconButton(onClick = { vm.removeFromPlaylist(playlist.id, song.id) }) {
+                            Icon(Icons.Rounded.Close, contentDescription = null)
+                        }
                     }
                 }
             }
         }
-    }
-
-    if (showPicker) {
-        SongPickerDialog(
-            candidates = vm.songs.filter { it.id !in playlist.songIds },
-            onConfirm = { vm.addToPlaylist(playlist.id, it) },
-            onDismiss = { showPicker = false },
-        )
     }
 }
 
@@ -238,44 +249,29 @@ private fun ArtistChips(artists: List<String>, selected: String?, onSelect: (Str
 }
 
 @Composable
-private fun SongPickerDialog(
-    candidates: List<Song>,
-    onConfirm: (List<Long>) -> Unit,
-    onDismiss: () -> Unit,
+private fun PlaylistActions(
+    canPlay: Boolean,
+    onPlay: () -> Unit,
+    onAddFiles: () -> Unit,
+    onAddFolder: () -> Unit,
 ) {
-    var selected by remember { mutableStateOf(setOf<Long>()) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.pick_songs)) },
-        text = {
-            LazyColumn {
-                items(candidates, key = { it.id }) { song ->
-                    PickerRow(song, checked = song.id in selected) { selected = selected.toggled(song.id) }
-                }
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = onPlay, enabled = canPlay, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+            Spacer(Modifier.width(4.dp))
+            Text(stringResource(R.string.play))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onAddFiles, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Rounded.Add, contentDescription = null)
+                Spacer(Modifier.width(4.dp))
+                Text(stringResource(R.string.add_files))
             }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onConfirm(selected.toList()); onDismiss() },
-                enabled = selected.isNotEmpty(),
-            ) { Text(stringResource(R.string.add_count, selected.size)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
-}
-
-@Composable
-private fun PickerRow(song: Song, checked: Boolean, onToggle: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onToggle),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(checked = checked, onCheckedChange = null)
-        Spacer(Modifier.width(8.dp))
-        SongTexts(song)
+            OutlinedButton(onClick = onAddFolder, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Rounded.FolderOpen, contentDescription = null)
+                Spacer(Modifier.width(4.dp))
+                Text(stringResource(R.string.add_folder))
+            }
+        }
     }
 }
-
-private fun Set<Long>.toggled(id: Long): Set<Long> = if (id in this) this - id else this + id

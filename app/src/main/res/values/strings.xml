@@ -2,28 +2,31 @@
 <resources>
     <string name="app_name">MusicFlow</string>
 
-    <string name="tab_songs">الأغاني</string>
     <string name="tab_playlists">القوائم</string>
+    <string name="tab_songs">المكتبة</string>
     <string name="tab_queue">التشغيل</string>
+    <string name="tab_sound">الصوت</string>
 
-    <string name="title_songs">أغاني الجهاز</string>
+    <string name="title_songs">مكتبة الجهاز</string>
     <string name="title_playlists">قوائم التشغيل</string>
     <string name="title_queue">ترتيب التشغيل</string>
+    <string name="title_sound">تحسين الصوت</string>
 
     <string name="search_hint">ابحث عن أغنية أو مغني</string>
     <string name="play">تشغيل</string>
     <string name="play_all">تشغيل الكل</string>
     <string name="shuffle">عشوائي</string>
-    <string name="add_songs">إضافة أغاني</string>
+    <string name="add_files">إضافة ملفات</string>
+    <string name="add_folder">إضافة فولدر</string>
     <string name="no_songs">مفيش أغاني، اتأكد إنك سمحت بالإذن</string>
     <string name="nothing_playing">مفيش حاجة شغالة دلوقتي</string>
     <string name="create_playlist_first">اعمل قائمة الأول من تاب القوائم</string>
+    <string name="empty_playlists">اعمل أول قائمة بزرار +</string>
+    <string name="empty_playlist">القائمة فاضية، ضيف أغاني من ملفات الجهاز</string>
 
     <string name="new_playlist">قائمة جديدة</string>
     <string name="playlist_name">اسم القائمة</string>
     <string name="songs_count">%d أغنية</string>
-    <string name="pick_songs">اختار الأغاني</string>
-    <string name="add_count">إضافة (%d)</string>
     <string name="create">إنشاء</string>
     <string name="cancel">إلغاء</string>
 
@@ -34,4 +37,34 @@
 
     <string name="unknown_artist">غير معروف</string>
     <string name="untitled">بدون اسم</string>
+
+    <string name="sound_enhancement">تحسين الصوت</string>
+    <string name="sound_bands">الترددات</string>
+    <string name="sound_effects">المؤثرات</string>
+    <string name="sound_unavailable">المعادل مش متاح دلوقتي. شغّل أغنية وارجع تاني.</string>
+    <string name="effect_bass">تعزيز الجهير</string>
+    <string name="effect_virtualizer">اتساع الصوت</string>
+    <string name="effect_loudness">رفع مستوى الصوت</string>
+    <string name="reset_sound">إعادة الضبط</string>
+
+    <string name="preset_balanced">متوازن (موصى به)</string>
+    <string name="preset_flat">طبيعي</string>
+    <string name="preset_bass">جهير قوي</string>
+    <string name="preset_vocal">وضوح الصوت</string>
+    <string name="preset_rock">روك</string>
+    <string name="preset_pop">بوب</string>
+    <string name="preset_hiphop">هيب هوب</string>
+    <string name="preset_electronic">إلكترونيك</string>
+    <string name="preset_classical">كلاسيك</string>
+    <string name="preset_treble">حدة عالية</string>
+    <string name="preset_voice">بودكاست / كلام</string>
+    <string name="preset_loudness">مستوى صوت واطي</string>
+    <string name="preset_custom">مخصص</string>
+
+    <string name="widget_description">تحكم في الموسيقى من الشاشة الرئيسية</string>
+    <string name="widget_idle_title">MusicFlow</string>
+    <string name="widget_idle_subtitle">افتح التطبيق وشغّل أغنية</string>
+    <string name="widget_previous">السابق</string>
+    <string name="widget_play_pause">تشغيل / إيقاف</string>
+    <string name="widget_next">التالي</string>
 </resources>

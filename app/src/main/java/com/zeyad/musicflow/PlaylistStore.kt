@@ -1,11 +1,12 @@
 package com.zeyad.musicflow
 
 import android.content.Context
+import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-/** بيحفظ القوائم في ملف JSON جوه مساحة التطبيق. */
+/** بيحفظ القوائم (بأغانيها) في ملف JSON جوه مساحة التطبيق. */
 class PlaylistStore(context: Context) {
     private val file = File(context.filesDir, FILE_NAME)
 
@@ -23,17 +24,37 @@ class PlaylistStore(context: Context) {
         return (0 until array.length()).map { array.getJSONObject(it).toPlaylist() }
     }
 
-    private fun Playlist.toJson(): JSONObject = JSONObject()
-        .put(KEY_ID, id)
-        .put(KEY_NAME, name)
-        .put(KEY_SONGS, JSONArray(songIds))
+    private fun Playlist.toJson(): JSONObject {
+        val songsJson = JSONArray()
+        songs.forEach { songsJson.put(it.toJson()) }
+        return JSONObject().put(KEY_ID, id).put(KEY_NAME, name).put(KEY_SONGS, songsJson)
+    }
+
+    private fun Song.toJson(): JSONObject = JSONObject()
+        .put(KEY_URI, uri.toString())
+        .put(KEY_TITLE, title)
+        .put(KEY_ARTIST, artist)
+        .put(KEY_ALBUM, album)
+        .put(KEY_DURATION, durationMs)
 
     private fun JSONObject.toPlaylist(): Playlist {
-        val ids = getJSONArray(KEY_SONGS)
-        return Playlist(
-            id = getString(KEY_ID),
-            name = getString(KEY_NAME),
-            songIds = (0 until ids.length()).map { ids.getLong(it) },
+        val array = getJSONArray(KEY_SONGS)
+        // أي عنصر قديم أو تالف بيتخطى من غير ما يضيّع القائمة كلها
+        val songs = (0 until array.length()).mapNotNull { index ->
+            runCatching { array.getJSONObject(index).toSong() }.getOrNull()
+        }
+        return Playlist(getString(KEY_ID), getString(KEY_NAME), songs)
+    }
+
+    private fun JSONObject.toSong(): Song {
+        val uri = Uri.parse(getString(KEY_URI))
+        return Song(
+            id = uri.toString(),
+            title = getString(KEY_TITLE),
+            artist = getString(KEY_ARTIST),
+            album = optString(KEY_ALBUM),
+            uri = uri,
+            durationMs = optLong(KEY_DURATION),
         )
     }
 
@@ -42,5 +63,10 @@ class PlaylistStore(context: Context) {
         const val KEY_ID = "id"
         const val KEY_NAME = "name"
         const val KEY_SONGS = "songs"
+        const val KEY_URI = "uri"
+        const val KEY_TITLE = "title"
+        const val KEY_ARTIST = "artist"
+        const val KEY_ALBUM = "album"
+        const val KEY_DURATION = "duration"
     }
 }

@@ -117,7 +117,7 @@ private fun AddToPlaylistMenu(vm: PlayerVM, song: Song) {
                 DropdownMenuItem(
                     text = { Text(playlist.name) },
                     onClick = {
-                        vm.addToPlaylist(playlist.id, listOf(song.id))
+                        vm.addToPlaylist(playlist.id, listOf(song))
                         expanded = false
                     },
                 )

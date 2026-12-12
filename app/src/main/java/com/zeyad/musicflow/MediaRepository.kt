@@ -41,12 +41,13 @@ object MediaRepository {
                 val artist = cursor.getString(artistCol)
                     ?.takeIf { it.isNotBlank() && it != UNKNOWN_ARTIST_MARKER }
                     ?: unknownArtist
+                val uri = ContentUris.withAppendedId(collection, id)
                 songs += Song(
-                    id = id,
+                    id = uri.toString(),
                     title = cursor.getString(titleCol) ?: untitled,
                     artist = artist,
                     album = cursor.getString(albumCol).orEmpty(),
-                    uri = ContentUris.withAppendedId(collection, id),
+                    uri = uri,
                     durationMs = cursor.getLong(durationCol),
                 )
             }

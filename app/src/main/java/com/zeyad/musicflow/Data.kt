@@ -5,8 +5,9 @@ import androidx.annotation.StringRes
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 
+/** الأغنية بتتعرّف بالـ uri بتاعها، سواء جاية من مكتبة الجهاز أو من ملف اخترته بنفسك. */
 data class Song(
-    val id: Long,
+    val id: String,
     val title: String,
     val artist: String,
     val album: String,
@@ -17,7 +18,7 @@ data class Song(
 data class Playlist(
     val id: String,
     val name: String,
-    val songIds: List<Long>,
+    val songs: List<Song>,
 )
 
 /** طريقة ترتيب الأغاني وقت تشغيل قائمة. */
@@ -28,7 +29,7 @@ enum class Mode(@StringRes val labelRes: Int) {
 }
 
 fun Song.toMediaItem(): MediaItem = MediaItem.Builder()
-    .setMediaId(id.toString())
+    .setMediaId(id)
     .setUri(uri)
     .setMediaMetadata(
         MediaMetadata.Builder()

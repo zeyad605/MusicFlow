@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -87,6 +88,7 @@ fun NowPlayingScreen(vm: PlayerVM, onClose: () -> Unit) {
         LaunchedEffect(Unit) { onClose() }
         return
     }
+    var showQueue by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -97,21 +99,45 @@ fun NowPlayingScreen(vm: PlayerVM, onClose: () -> Unit) {
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             IconButton(onClick = onClose) {
                 Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(32.dp))
             }
+            IconButton(onClick = { showQueue = !showQueue }) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
+                    contentDescription = null,
+                    tint = if (showQueue) Purple else Color.White,
+                )
+            }
         }
-        Spacer(Modifier.weight(1f))
+
+        if (showQueue) {
+            SongTexts(song, Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+            QueueList(vm, Modifier.weight(1f).fillMaxWidth())
+        } else {
+            CurrentSongArt(song, Modifier.weight(1f))
+        }
+
+        Spacer(Modifier.height(12.dp))
+        SeekBar(vm)
+        Spacer(Modifier.height(12.dp))
+        PlaybackControls(vm)
+    }
+}
+
+@Composable
+private fun CurrentSongArt(song: Song, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
         Cover(size = 280.dp, cornerRadius = 28.dp)
         Spacer(Modifier.height(28.dp))
         Text(song.title, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
         Text(song.artist, color = MutedText, fontSize = 16.sp)
-        Spacer(Modifier.height(24.dp))
-        SeekBar(vm)
-        Spacer(Modifier.height(12.dp))
-        PlaybackControls(vm)
-        Spacer(Modifier.weight(1f))
     }
 }
 

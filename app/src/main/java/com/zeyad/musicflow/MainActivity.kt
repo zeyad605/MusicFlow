@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Icon
@@ -39,10 +40,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 
+/** القوائم هي الشاشة الأساسية، فهي أول تاب. */
 private enum class AppTab(val icon: ImageVector, @StringRes val label: Int) {
-    SONGS(Icons.Rounded.MusicNote, R.string.tab_songs),
     PLAYLISTS(Icons.Rounded.LibraryMusic, R.string.tab_playlists),
+    LIBRARY(Icons.Rounded.MusicNote, R.string.tab_songs),
     QUEUE(Icons.AutoMirrored.Rounded.QueueMusic, R.string.tab_queue),
+    SOUND(Icons.Rounded.Equalizer, R.string.tab_sound),
 }
 
 class MainActivity : ComponentActivity() {
@@ -60,7 +63,7 @@ class MainActivity : ComponentActivity() {
 private fun MusicFlowApp(vm: PlayerVM = viewModel()) {
     RequestMediaPermissions(onResult = { vm.loadSongs() })
 
-    var tab by rememberSaveable { mutableStateOf(AppTab.SONGS) }
+    var tab by rememberSaveable { mutableStateOf(AppTab.PLAYLISTS) }
     var openPlaylistId by rememberSaveable { mutableStateOf<String?>(null) }
     var showPlayer by rememberSaveable { mutableStateOf(false) }
 
@@ -81,7 +84,6 @@ private fun MusicFlowApp(vm: PlayerVM = viewModel()) {
         ) { padding ->
             Box(Modifier.padding(padding)) {
                 when (tab) {
-                    AppTab.SONGS -> SongsScreen(vm)
                     AppTab.PLAYLISTS -> {
                         val playlistId = openPlaylistId
                         if (playlistId == null) {
@@ -90,7 +92,9 @@ private fun MusicFlowApp(vm: PlayerVM = viewModel()) {
                             PlaylistDetailScreen(vm, playlistId) { openPlaylistId = null }
                         }
                     }
+                    AppTab.LIBRARY -> SongsScreen(vm)
                     AppTab.QUEUE -> QueueScreen(vm)
+                    AppTab.SOUND -> SoundScreen()
                 }
             }
         }

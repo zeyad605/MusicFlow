@@ -98,8 +98,8 @@ fun ScreenTitle(text: String) {
 }
 
 @Composable
-fun EmptyMessage(text: String) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+fun EmptyMessage(text: String, modifier: Modifier = Modifier.fillMaxSize()) {
+    Box(modifier, contentAlignment = Alignment.Center) {
         Text(text, color = MutedText)
     }
 }

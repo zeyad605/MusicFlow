@@ -2,6 +2,7 @@ package com.zeyad.musicflow
 
 import android.app.Application
 import android.content.ComponentName
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -24,8 +25,10 @@ import java.util.UUID
  */
 class PlayerVM(app: Application) : AndroidViewModel(app) {
 
+    private val appContext: Application = app
     private val store = PlaylistStore(app)
     private var controller: MediaController? = null
+    private val knownSongs = mutableMapOf<String, Song>()
 
     private val playerListener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) = syncState()
@@ -36,7 +39,8 @@ class PlayerVM(app: Application) : AndroidViewModel(app) {
         private set
     var playlists by mutableStateOf(store.load())
         private set
-    private var songById: Map<Long, Song> = emptyMap()
+    var isImporting by mutableStateOf(false)
+        private set
 
     // ---- حالة التشغيل ----
     var queue by mutableStateOf<List<Song>>(emptyList())
@@ -56,20 +60,21 @@ class PlayerVM(app: Application) : AndroidViewModel(app) {
         get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
 
     init {
-        connectToPlaybackService(app)
+        AudioFx.init(app)
+        connectToPlaybackService()
         startProgressTicker()
     }
 
     // ---------------------------------------------------------------- الاتصال بالمشغّل
-    private fun connectToPlaybackService(app: Application) {
-        val token = SessionToken(app, ComponentName(app, PlaybackService::class.java))
-        val future = MediaController.Builder(app, token).buildAsync()
+    private fun connectToPlaybackService() {
+        val token = SessionToken(appContext, ComponentName(appContext, PlaybackService::class.java))
+        val future = MediaController.Builder(appContext, token).buildAsync()
         future.addListener(
             {
                 controller = future.get().also { it.addListener(playerListener) }
                 syncState()
             },
-            ContextCompat.getMainExecutor(app),
+            ContextCompat.getMainExecutor(appContext),
         )
     }
 
@@ -87,30 +92,33 @@ class PlayerVM(app: Application) : AndroidViewModel(app) {
 
     private fun syncState() {
         val player = controller ?: return
-        queue = (0 until player.mediaItemCount).mapNotNull { songFor(player.getMediaItemAt(it)) }
+        queue = (0 until player.mediaItemCount).map { songFor(player.getMediaItemAt(it)) }
         current = player.currentMediaItem?.let { songFor(it) }
         currentIndex = player.currentMediaItemIndex
         isPlaying = player.isPlaying
     }
 
-    private fun songFor(item: MediaItem): Song? = item.mediaId.toLongOrNull()?.let { songById[it] }
+    private fun songFor(item: MediaItem): Song = knownSongs[item.mediaId] ?: Song(
+        id = item.mediaId,
+        title = item.mediaMetadata.title?.toString().orEmpty(),
+        artist = item.mediaMetadata.artist?.toString().orEmpty(),
+        album = item.mediaMetadata.albumTitle?.toString().orEmpty(),
+        uri = item.localConfiguration?.uri ?: Uri.EMPTY,
+        durationMs = 0L,
+    )
 
     // ---------------------------------------------------------------- المكتبة
     fun loadSongs() {
         viewModelScope.launch {
-            val loaded = withContext(Dispatchers.IO) { MediaRepository.loadSongs(getApplication()) }
-            songs = loaded
-            songById = loaded.associateBy { it.id }
-            syncState()
+            songs = withContext(Dispatchers.IO) { MediaRepository.loadSongs(appContext) }
         }
     }
-
-    fun songsOf(playlist: Playlist): List<Song> = playlist.songIds.mapNotNull { songById[it] }
 
     // ---------------------------------------------------------------- التشغيل
     fun play(list: List<Song>, startIndex: Int = 0) {
         val player = controller ?: return
         if (list.isEmpty()) return
+        list.forEach { knownSongs[it.id] = it }
         player.setMediaItems(list.map { it.toMediaItem() }, startIndex, 0L)
         player.prepare()
         player.play()
@@ -119,7 +127,7 @@ class PlayerVM(app: Application) : AndroidViewModel(app) {
     fun shuffleAll() = play(orderFor(Mode.SHUFFLE, songs))
 
     fun playPlaylist(playlist: Playlist, mode: Mode, artist: String?) {
-        val candidates = songsOf(playlist).filter { artist == null || it.artist == artist }
+        val candidates = playlist.songs.filter { artist == null || it.artist == artist }
         play(orderFor(mode, candidates))
     }
 
@@ -150,11 +158,32 @@ class PlayerVM(app: Application) : AndroidViewModel(app) {
     fun deletePlaylist(id: String) =
         updatePlaylists(playlists.filterNot { it.id == id })
 
-    fun addToPlaylist(id: String, songIds: List<Long>) =
-        updatePlaylists(playlists.map { if (it.id == id) it.copy(songIds = (it.songIds + songIds).distinct()) else it })
+    fun addToPlaylist(id: String, newSongs: List<Song>) = updatePlaylists(
+        playlists.map {
+            if (it.id == id) it.copy(songs = (it.songs + newSongs).distinctBy { song -> song.id }) else it
+        }
+    )
 
-    fun removeFromPlaylist(id: String, songId: Long) =
-        updatePlaylists(playlists.map { if (it.id == id) it.copy(songIds = it.songIds - songId) else it })
+    fun removeFromPlaylist(id: String, songId: String) = updatePlaylists(
+        playlists.map { if (it.id == id) it.copy(songs = it.songs.filterNot { song -> song.id == songId }) else it }
+    )
+
+    fun importFiles(playlistId: String, uris: List<Uri>) =
+        runImport(playlistId) { AudioImporter.importFiles(appContext, uris) }
+
+    fun importFolder(playlistId: String, treeUri: Uri) =
+        runImport(playlistId) { AudioImporter.importFolder(appContext, treeUri) }
+
+    private fun runImport(playlistId: String, load: () -> List<Song>) {
+        viewModelScope.launch {
+            isImporting = true
+            try {
+                addToPlaylist(playlistId, withContext(Dispatchers.IO) { load() })
+            } finally {
+                isImporting = false
+            }
+        }
+    }
 
     private fun updatePlaylists(updated: List<Playlist>) {
         playlists = updated
